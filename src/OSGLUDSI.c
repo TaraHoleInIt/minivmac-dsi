@@ -41,6 +41,9 @@
 
 #include "OSGCOMUI.h"
 #include "OSGCOMUD.h"
+#include "nds/arm9/cache.h"
+#include "nds/arm9/video.h"
+#include "nds/arm9/videoGL.h"
 
 #ifdef WantOSGLUDSI
 
@@ -974,7 +977,6 @@ LOCALFUNC void videoSwapScreens( void );
 LOCALFUNC blnr videoUIHasFocus( void );
 
 LOCALFUNC void videoSetupFBTexture( void );
-LOCALFUNC void videoCopyFBTexture( void );
 LOCALFUNC void videoSetupMaskTexture( void );
 LOCALFUNC void videoVBlankIRQ( void );
 LOCALFUNC void videoCalcStrips( void );
@@ -997,6 +999,9 @@ LOCALFUNC void videoSetUnscaled( void );
 LOCALPROC uiSetupDefaults( void );
 
 /* --- DS(i) video globals --- */
+
+static volatile int videoShowBankA = 0;
+static volatile int videoNeedsFlip = 0;
 
 static uint8_t maskTexture[ ( 512 * 8 ) / 4 ];
 
@@ -1183,14 +1188,25 @@ LOCALFUNC void videoWriteMessage( const char* text ) {
 	puts( text );
 }
 
+LOCALPROC videoSetupBankB( void ) {
+	vramSetBankA( VRAM_A_LCD );
+	vramSetBankB( VRAM_B_LCD );
+	
+	dmaCopyWords( 3, VRAM_A, VRAM_B, 131072 );
+
+	vramSetBankA( VRAM_A_TEXTURE_SLOT0 );
+}
+
 LOCALFUNC void videoInit( void ) {
+	videoShowBankA = 1;
+	videoNeedsFlip = 0;
+
     videoCalcStrips( );
 
     videoSetMode( MODE_0_3D );
 	videoSetModeSub( MODE_5_2D );
 
-    vramSetBankA( VRAM_A_TEXTURE );
-    vramSetBankB( VRAM_B_TEXTURE );
+    vramSetBankA( VRAM_A_TEXTURE_SLOT0 );
 	vramSetBankC( VRAM_C_SUB_BG );
     vramSetBankE( VRAM_E_TEX_PALETTE );
 
@@ -1208,6 +1224,7 @@ LOCALFUNC void videoInit( void ) {
 
     videoSetupMaskTexture( );
     videoSetupFBTexture( );
+	videoSetupBankB( );
 
     videoSetUnscaled( );
 
@@ -1292,7 +1309,7 @@ LOCALFUNC void videoSetupMaskTexture( void ) {
     vramSetBankA( VRAM_A_LCD );
         DC_FlushRange( maskTexture, sizeof( maskTexture ) );
         dmaCopyWords( 3, maskTexture, glGetTexturePointer( texId ), sizeof( maskTexture ) );
-    vramSetBankA( VRAM_A_TEXTURE );
+    vramSetBankA( VRAM_A_TEXTURE_SLOT0 );
 }
 
 LOCALFUNC int videoSetupPalette( uint16_t* palette ) {
@@ -1977,31 +1994,20 @@ LOCALFUNC blnr InitInsertDiskUI( void ) {
 
 #include "SCRNEMDV.h"
 
-LOCALFUNC void videoCopyFBTexture( void ) {
-	if ( screencurrentbuff == NULL )
-		return;
-
-	DC_FlushRange( screencurrentbuff, vMacScreenNumBytes );
-
-    vramSetBankA( VRAM_A_LCD );
-    dmaCopyWordsAsynch( 3, screencurrentbuff, glGetTexturePointer( videoFBTexture ), vMacScreenNumBytes );
-}
-
 LOCALFUNC void videoVBlankIRQ( void ) {
-    assert( renderFunc != NULL );
+	if ( videoNeedsFlip ) {
+		if ( videoShowBankA ) {
+			vramSetBankB( VRAM_B_LCD );
+			vramSetBankA( VRAM_A_TEXTURE_SLOT0 );
+		} else {
+		 	vramSetBankB( VRAM_B_TEXTURE_SLOT0 );
+			vramSetBankA( VRAM_A_LCD );
+		}
 
-    videoCopyFBTexture( );
+		videoNeedsFlip = 0;
+	}
 
-	if ( renderNeedsRefresh == 1 )
-    	( *renderFunc ) ( );
-
-	renderNeedsRefresh = 0;
     vblankCount++;
-
-	while ( dmaBusy( 3 ) )
-	;
-
-    vramSetBankA( VRAM_A_TEXTURE );
 }
 
 /* --- video out --- */
@@ -4528,6 +4534,8 @@ GLOBALOSGLUFUNC blnr ExtraTimeNotOver(void)
 
 GLOBALOSGLUPROC WaitForNextTick(void)
 {
+	uint32_t fbOffset = 0;
+
 label_retry:
 	CheckForSystemEvents();
 	CheckForSavedTasks();
@@ -4576,6 +4584,40 @@ label_retry:
 #if dbglog_TimeStuff
 	dbglog_writelnNum("WaitForNextTick, OnTrueTime", OnTrueTime);
 #endif
+
+	if ( screencurrentbuff == NULL )
+		return;
+
+	if ( videoNeedsFlip )
+		return;
+
+	fbOffset = ( ( uint32_t ) glGetTexturePointer( videoFBTexture ) ) - ( ( uint32_t ) VRAM_A );
+
+	DC_FlushRange( screencurrentbuff, vMacScreenNumBytes );
+
+	if ( videoShowBankA == 1 ) {
+		dmaCopyWords(
+			3,
+			screencurrentbuff,
+			( ( uint8_t* ) VRAM_B ) + fbOffset,
+			vMacScreenNumBytes
+		);
+	} else {
+		dmaCopyWords(
+			3,
+			screencurrentbuff,
+			( ( uint8_t* ) VRAM_A ) + fbOffset,
+			vMacScreenNumBytes
+		);
+	}
+
+	if ( renderNeedsRefresh ) {
+		renderFunc( );
+		renderNeedsRefresh = 0;
+	}
+
+	videoShowBankA = ! videoShowBankA;
+	videoNeedsFlip = 1;
 }
 
 /* --- platform independent code can be thought of as going here --- */
