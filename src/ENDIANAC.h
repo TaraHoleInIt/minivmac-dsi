@@ -29,27 +29,11 @@
 #define ENDIANAC_H
 #endif
 
+#include <CNFUDALL.h>
 
 #define do_get_mem_byte(a) ((ui3r)*((ui3b *)(a)))
 
 #define do_get_mem_word( a ) __builtin_bswap16( *( ( ui4r* ) ( a ) ) )
-
-#if 0
-#if BigEndianUnaligned
-#define do_get_mem_word(a) ((ui4r)*((ui4b *)(a)))
-#else
-LOCALINLINEFUNC ui4r do_get_mem_word(ui3p a)
-{
-#if LittleEndianUnaligned
-	ui4b b = (*((ui4b *)(a)));
-
-	return ((b & 0x00FF) << 8) | ((b >> 8) & 0x00FF);
-#else
-	return (((ui4r)*a) << 8) | ((ui4r)*(a + 1));
-#endif
-}
-#endif
-#endif
 
 LOCALINLINEFUNC ITCM_CODE ARM_CODE ui5r do_get_mem_long( ui3p a ) {
 	return ( do_get_mem_word( a ) << 16 ) | do_get_mem_word( ( ( ui3b* ) a ) + 2 );
@@ -109,48 +93,38 @@ LOCALINLINEFUNC ui5r do_get_mem_long(ui3p a)
 #endif
 #endif
 
+#if UseEXTRAM
+	LOCALINLINEPROC do_put_mem_byte( ui3p a, ui3b v ) {
+		ui4b word = 0;
+		int lo = 0;
+		int hi = 0;
+		int odd = 0;
+
+		// True if address is not aligned
+		odd = ( ( ui5b ) a ) & 1;
+
+		// Align to halfword boundary
+		a = ( ui3p ) ( ( ( ui5b ) a ) & ~1 );
+
+		// Get current contents of halfword
+		word = *( ( ui4p ) a );
+
+		if ( ! odd ) {
+			// Address was even; new data goes in the lo byte
+			hi = word >> 8;
+			lo = v;
+		} else {
+			// Address was odd; new data goes in the hi byte
+			hi = v;
+			lo = word & 0xFF;
+		}
+
+		// Place modified halfword back into memory
+		*( ( ui4p ) a ) = ( hi << 8 ) | lo;
+	}
+#else
 #define do_put_mem_byte(a, v) ((*((ui3b *)(a))) = (v))
+#endif
 
 #define do_put_mem_word( a, v ) ( *( ui4r* ) ( a ) ) = __builtin_bswap16( v )
 #define do_put_mem_long( a, v ) ( *( ui5r* ) ( a ) ) = __builtin_bswap32( v )
-
-#if 0
-#if BigEndianUnaligned
-#define do_put_mem_word(a, v) ((*((ui4b *)(a))) = (v))
-#else
-LOCALINLINEFUNC void do_put_mem_word(ui3p a, ui4r v)
-{
-#if LittleEndianUnaligned
-	ui4b b = ((v & 0x00FF) << 8) | ((v >> 8) & 0x00FF);
-
-	*(ui4b *)a = b;
-#else
-	*a = v >> 8;
-	*(a + 1) = v;
-#endif
-}
-#endif
-#endif 
-
-// #if BigEndianUnaligned
-// #define do_put_mem_long(a, v) ((*((ui5b *)(a))) = (v))
-// #elif HaveMySwapUi5r && LittleEndianUnaligned
-// #define do_put_mem_long(a, v) ((*((ui5b *)(a))) = MySwapUi5r(v))
-// #else
-// LOCALINLINEFUNC void do_put_mem_long(ui3p a, ui5r v)
-// {
-// #if LittleEndianUnaligned
-// 	ui4b b1 = v;
-// 	ui4b b2 = v >> 16;
-// 	ui4b c1 = ((b1 & 0x00FF) << 8) | ((b1 >> 8) & 0x00FF);
-// 	ui4b c2 = ((b2 & 0x00FF) << 8) | ((b2 >> 8) & 0x00FF);
-
-// 	*(ui5b *)a = (c1 << 16) | c2;
-// #else
-// 	*a = v >> 24;
-// 	*(a + 1) = v >> 16;
-// 	*(a + 2) = v >> 8;
-// 	*(a + 3) = v;
-// #endif
-// }
-// #endif

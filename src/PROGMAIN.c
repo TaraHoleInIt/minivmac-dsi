@@ -221,10 +221,17 @@ LOCALPROC ExtraTimeEndNotify(void)
 #endif
 }
 
+extern unsigned short* slot2RAM;
+
 GLOBALPROC EmulationReserveAlloc(void)
 {
+#if UseEXTRAM
+	RAM = ( ui3p ) slot2RAM;
+#else
 	ReserveAllocOneBlock(&RAM,
 		kRAM_Size + RAMSafetyMarginFudge, 5, falseblnr);
+#endif
+
 #if EmVidCard
 	ReserveAllocOneBlock(&VidROM, kVidROM_Size, 5, falseblnr);
 #endif

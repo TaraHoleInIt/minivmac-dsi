@@ -873,7 +873,7 @@ LOCALPROC my_reg_call put_byte(CPTR addr, ui5r b)
 {
 	ui3p m = (addr & V_regs.MATCwrB.usemask) + V_regs.MATCwrB.usebase;
 	if ((addr & V_regs.MATCwrB.cmpmask) == V_regs.MATCwrB.cmpvalu) {
-		*m = b;
+		do_put_mem_byte( m, b );
 	} else {
 		put_byte_ext(addr, b);
 	}
@@ -8392,7 +8392,7 @@ Label_Retry:
 	if (0 != (AccFlags & kATTA_writereadymask)) {
 		SetUpMATC(&V_regs.MATCwrB, p);
 		m = p->usebase + (addr & p->usemask);
-		*m = b;
+		do_put_mem_byte( m, b );
 	} else if (0 != (AccFlags & kATTA_mmdvmask)) {
 		(void) LocalMMDV_Access(p, b & 0x00FF,
 			trueblnr, trueblnr, addr);

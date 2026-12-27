@@ -39,11 +39,17 @@
 	The main entry point 'main' is at the end of this file.
 */
 
+#include <assert.h>
+
 #include "OSGCOMUI.h"
 #include "OSGCOMUD.h"
+#include "CNFUDPIC.h"
+
 #include "nds/arm9/cache.h"
 #include "nds/arm9/video.h"
 #include "nds/arm9/videoGL.h"
+#include "nds/dma.h"
+#include "nds/system.h"
 
 #ifdef WantOSGLUDSI
 
@@ -53,13 +59,217 @@
 
 LOCALVAR blnr HaveSoundOut = falseblnr;
 
+/* --- GBA Slot RAM utilities --- */
+
+#define SLOT2_SCRATCH_SIZE 16384
+
+#include <nds/arm9/peripherals/slot2.h>
+#include <nds/arm9/cache.h>
+#include <nds/arm9/cp15.h>
+
+#define PTR_IS_ODD( ptr ) ( ( ( uint32_t ) ptr ) & 1 )
+
+LOCALVAR blnr slot2IsRAM = falseblnr;
+uint16_t* slot2RAM = NULL;
+LOCALVAR int slot2RAMSize = 0;
+
+LOCALVAR uint8_t slot2Scratch[ SLOT2_SCRATCH_SIZE ];
+
+LOCALPROC extramWriteByte( volatile uint8_t* ptr, const uint8_t data ) {
+	uint16_t word = 0;
+	uint8_t lo = 0;
+	uint8_t hi = 0;
+	blnr odd = falseblnr;
+
+	odd = PTR_IS_ODD( ptr );
+
+	ptr = ( volatile uint8_t* ) ( ( ( uint32_t ) ptr ) & ~1 );
+	word = *( ( volatile uint16_t* ) ptr ); 
+
+	if ( ! odd ) {
+		// Even address
+
+		hi = ( word >> 8 );
+		lo = data;
+	} else {
+		// Odd address
+
+		hi = data;
+		lo = ( word & 0xFF );
+	}
+
+	*( ( volatile uint16_t* ) ptr ) = ( hi << 8 ) | lo;
+}
+
+LOCALPROC extramMemcpyDstExtram( uint8_t* dst, const uint8_t* src, size_t length ) {
+	for ( int i = 0; i < length; i++ ) {
+		extramWriteByte( dst++, *src++ );
+	}
+}
+
+LOCALPROC extramEnableRam( void ) {
+	if ( slot2IsRAM )
+		return;
+
+	assert( peripheralSlot2Open( SLOT2_PERIPHERAL_EXTRAM ) );
+	peripheralSlot2EnableCache( true );
+
+	slot2IsRAM = trueblnr;
+}
+
+LOCALPROC extramEnableIO( void ) {
+	if ( ! slot2IsRAM )
+		return;
+
+	peripheralSlot2DisableCache( );
+	peripheralSlot2Close( );
+
+	slot2IsRAM = falseblnr;
+}
+
+LOCALFUNC blnr extramInit( void ) {
+	if ( ! peripheralSlot2Init( SLOT2_PERIPHERAL_EXTRAM ) )
+		return falseblnr;
+
+	if ( ( slot2RAM = peripheralSlot2RamStart( ) ) == NULL )
+		return falseblnr;
+
+	if ( ( slot2RAMSize = peripheralSlot2RamSize( ) ) < ( kRAMa_Size + kRAMb_Size ) )
+		return falseblnr;
+
+	extramEnableRam( );
+	dmaFillWords( 0, slot2RAM, slot2RAMSize );
+
+	return trueblnr;
+}
+
+LOCALFUNC int extramFread( void* restrict ptr, size_t size, size_t nItems, FILE* restrict stream ) {
+	size_t total = size * nItems;
+	size_t bytesRead = 0;
+	size_t bytesToRead = 0;
+	size_t bytesLeft = 0;
+	int count = 0;
+
+	while ( bytesRead < total ) {
+		bytesLeft = total - bytesRead;
+		bytesToRead = ( bytesLeft > SLOT2_SCRATCH_SIZE ) ? SLOT2_SCRATCH_SIZE : bytesLeft;
+
+		if ( ! bytesToRead )
+			break;
+
+		extramEnableIO( );
+			count = fread( slot2Scratch, 1, bytesToRead, stream );
+		extramEnableRam( );
+
+		if ( ! count )
+			break;
+		
+		extramMemcpyDstExtram( ptr, slot2Scratch, bytesToRead );
+
+		ptr = ( void* restrict ) ( ( uint8_t* ) ptr + count );
+		bytesRead+= count;
+	}
+
+	return bytesRead;
+}
+
+LOCALFUNC int extramFwrite( const void* restrict ptr, size_t size, size_t nItems, FILE* restrict stream ) {
+	size_t total = size * nItems;
+	size_t bytesWritten = 0;
+	size_t bytesToWrite = 0;
+	size_t bytesLeft = 0;
+	int count = 0;
+
+	while ( bytesWritten < total ) {
+		bytesLeft = total - bytesWritten;
+		bytesToWrite = ( bytesLeft > SLOT2_SCRATCH_SIZE ) ? SLOT2_SCRATCH_SIZE : bytesLeft;
+
+		if ( ! bytesToWrite )
+			break;
+
+		memcpy( slot2Scratch, ptr, bytesToWrite );
+
+		extramEnableIO( );
+			count = fwrite( slot2Scratch, 1, bytesToWrite, stream );
+		extramEnableRam( );
+
+		if ( ! count )
+			break;
+
+		ptr = ( const void* restrict ) ( ( uint8_t* ) ptr + count );
+		bytesWritten+= count;
+	}
+
+	return bytesWritten;
+}
+
+LOCALFUNC int extramFseek( FILE* stream, long offset, int whence ) {
+	int res = 0;
+
+	extramEnableIO( );
+		res = fseek( stream, offset, whence );
+	extramEnableRam( );
+
+	return res;
+}
+
+LOCALFUNC long extramFtell( FILE* stream ) {
+	int res = 0;
+
+	extramEnableIO( );
+		res = ftell( stream );
+	extramEnableRam( );
+
+	return res;
+}
+
+LOCALFUNC int extramFeof( FILE* stream ) {
+	int res = 0;
+
+	extramEnableIO( );
+		res = feof( stream );
+	extramEnableRam( );
+
+	return res;
+}
+
+LOCALFUNC FILE* extramFopen( const char* restrict path, const char* restrict mode ) {
+	FILE* res = NULL;
+
+	extramEnableIO( );
+		res = fopen( path, mode );
+	extramEnableRam( );
+
+	return res;
+}
+
+LOCALFUNC int extramFclose( FILE* stream ) {
+	int res = 0;
+
+	extramEnableIO( );
+		res = fclose( stream );
+	extramEnableRam( );
+
+	return res;
+}
+
 /* --- some simple utilities --- */
 
 uint32_t systemGetTicks( void );
 
 GLOBALOSGLUPROC MyMoveBytes(anyp srcPtr, anyp destPtr, si5b byteCount)
 {
+#if UseEXTRAM
+	ui3p start = ( ui3p ) destPtr;
+	ui3p end = start + byteCount;
+
+	if ( start >= ( ui3p ) slot2RAM && end < ( ui3p ) ( slot2RAM + byteCount ) )
+		extramMemcpyDstExtram( destPtr, srcPtr, byteCount );
+	else
+		memcpy( ( char* ) destPtr, ( char* ) srcPtr, byteCount );
+#else
 	(void) memcpy((char *)destPtr, (char *)srcPtr, byteCount);
+#endif
 }
 
 LOCALINLINEFUNC int clamp( int value, int min, int max ) {
@@ -419,17 +629,28 @@ LOCALPROC NativeStrFromCStr(char *r, char *s)
 #define MyFileClose SDL_RWclose
 #define MyFileOpen SDL_RWFromFile
 #else
-#define MyFilePtr FILE *
-#define MySeek fseek
-#define MySeekSet SEEK_SET
-#define MySeekCur SEEK_CUR
-#define MySeekEnd SEEK_END
-#define MyFileRead fread
-#define MyFileWrite fwrite
-#define MyFileTell ftell
-#define MyFileClose fclose
-#define MyFileOpen fopen
-#define MyFileEof feof
+	#define MyFilePtr FILE *
+	#define MySeekSet SEEK_SET
+	#define MySeekCur SEEK_CUR
+	#define MySeekEnd SEEK_END
+
+	#if UseEXTRAM
+		#define MySeek extramFseek
+		#define MyFileRead extramFread
+		#define MyFileWrite extramFwrite
+		#define MyFileTell extramFtell
+		#define MyFileClose extramFclose
+		#define MyFileOpen extramFopen
+		#define MyFileEof extramFeof
+	#else
+		#define MySeek fseek
+		#define MyFileRead fread
+		#define MyFileWrite fwrite
+		#define MyFileTell ftell
+		#define MyFileClose fclose
+		#define MyFileOpen fopen
+		#define MyFileEof feof
+	#endif
 #endif
 
 LOCALVAR MyFilePtr Drives[NumDrives]; /* open disk image files */
@@ -535,7 +756,7 @@ LOCALFUNC tMacErr vSonyEject0(tDrive Drive_No, blnr deleteit)
 	MyUnlockFile(refnum);
 #endif
 
-	fclose(refnum);
+	MyFileClose(refnum);
 	Drives[Drive_No] = NotAfileRef; /* not really needed */
 
 #if IncludeSonyGetName || IncludeSonyNew
@@ -4664,6 +4885,11 @@ LOCALFUNC blnr AllocMyMemory(void)
 {
 	uimr n;
 	blnr IsOk = falseblnr;
+
+	if ( ! extramInit( ) ) {
+		MacMsg("Missing EXTRAM", "Could not initialize RAM in slot-2", trueblnr );
+		return falseblnr;
+	}
 
 	ReserveAllocOffset = 0;
 	ReserveAllocBigBlock = nullpr;
