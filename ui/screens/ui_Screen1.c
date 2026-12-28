@@ -5,7 +5,7 @@
 
 #include "../ui.h"
 
-lv_obj_t *ui_Screen1 = NULL;lv_obj_t *ui_TabView1 = NULL;lv_obj_t *ui_uiTabPageDisplay = NULL;lv_obj_t *ui_Label15 = NULL;lv_obj_t *ui_uiSwitchSubpixelMode = NULL;lv_obj_t *ui_Label1 = NULL;lv_obj_t *ui_uiDropdownSubpxTop = NULL;lv_obj_t *ui_Label2 = NULL;lv_obj_t *ui_uiDropdownSubpxBottom = NULL;lv_obj_t *ui_Label4 = NULL;lv_obj_t *ui_uiSwitchScale = NULL;lv_obj_t *ui_Label3 = NULL;lv_obj_t *ui_uiSwitchInvert = NULL;lv_obj_t *ui_uiTabPageInsert = NULL;lv_obj_t *ui_uiTabPageEmulator = NULL;lv_obj_t *ui_Label9 = NULL;lv_obj_t *ui_uiDropdownEmuSpeed = NULL;lv_obj_t *ui_Label10 = NULL;lv_obj_t *ui_uiSwitchSound = NULL;lv_obj_t *ui_uiButtonReset = NULL;lv_obj_t *ui_Label11 = NULL;lv_obj_t *ui_uiButtonExit = NULL;lv_obj_t *ui_Label6 = NULL;lv_obj_t *ui_uiTabPageMouse = NULL;lv_obj_t *ui_Label7 = NULL;lv_obj_t *ui_uiDropdownMouseMode = NULL;lv_obj_t *ui_Label5 = NULL;lv_obj_t *ui_uiSliderAcceleration = NULL;lv_obj_t *ui_Label8 = NULL;lv_obj_t *ui_uiDropdownMouseButton = NULL;lv_obj_t *ui_Label14 = NULL;lv_obj_t *ui_uiDropdownArrowKeyMapping = NULL;lv_obj_t *ui_uiTabPageKeyboard = NULL;lv_obj_t *ui_uiKeyboardTextArea = NULL;lv_obj_t *ui_uiKeyboardKeyboard = NULL;lv_obj_t *ui_uiBackspaceButton = NULL;lv_obj_t *ui_Label12 = NULL;lv_obj_t *ui_uiEscapeButton = NULL;lv_obj_t *ui_Label13 = NULL;lv_obj_t *ui_uiCommandCheckbox = NULL;lv_obj_t *ui_uiOptionCheckbox = NULL;
+lv_obj_t *ui_Screen1 = NULL;lv_obj_t *ui_TabView1 = NULL;lv_obj_t *ui_uiTabPageDisplay = NULL;lv_obj_t *ui_Label15 = NULL;lv_obj_t *ui_uiSwitchSubpixelMode = NULL;lv_obj_t *ui_Label1 = NULL;lv_obj_t *ui_uiDropdownSubpxTop = NULL;lv_obj_t *ui_Label2 = NULL;lv_obj_t *ui_uiDropdownSubpxBottom = NULL;lv_obj_t *ui_Label4 = NULL;lv_obj_t *ui_uiSwitchScale = NULL;lv_obj_t *ui_Label3 = NULL;lv_obj_t *ui_uiSwitchInvert = NULL;lv_obj_t *ui_uiTabPageInsert = NULL;lv_obj_t *ui_uiTabPageEmulator = NULL;lv_obj_t *ui_Label9 = NULL;lv_obj_t *ui_uiDropdownEmuSpeed = NULL;lv_obj_t *ui_Label10 = NULL;lv_obj_t *ui_uiSwitchSound = NULL;lv_obj_t *ui_uiButtonReset = NULL;lv_obj_t *ui_Label11 = NULL;lv_obj_t *ui_uiButtonExit = NULL;lv_obj_t *ui_Label6 = NULL;lv_obj_t *ui_uiButtonForceExit = NULL;lv_obj_t *ui_Label16 = NULL;lv_obj_t *ui_uiTabPageMouse = NULL;lv_obj_t *ui_Label7 = NULL;lv_obj_t *ui_uiDropdownMouseMode = NULL;lv_obj_t *ui_Label5 = NULL;lv_obj_t *ui_uiSliderAcceleration = NULL;lv_obj_t *ui_Label8 = NULL;lv_obj_t *ui_uiDropdownMouseButton = NULL;lv_obj_t *ui_Label14 = NULL;lv_obj_t *ui_uiDropdownArrowKeyMapping = NULL;lv_obj_t *ui_uiTabPageKeyboard = NULL;lv_obj_t *ui_uiKeyboardTextArea = NULL;lv_obj_t *ui_uiKeyboardKeyboard = NULL;lv_obj_t *ui_uiBackspaceButton = NULL;lv_obj_t *ui_Label12 = NULL;lv_obj_t *ui_uiEscapeButton = NULL;lv_obj_t *ui_Label13 = NULL;lv_obj_t *ui_uiCommandCheckbox = NULL;lv_obj_t *ui_uiOptionCheckbox = NULL;
 // event funtions
 void ui_event_uiSwitchSubpixelMode( lv_event_t * e) {
     lv_event_code_t event_code = lv_event_get_code(e);
@@ -76,6 +76,14 @@ void ui_event_uiButtonExit( lv_event_t * e) {
 
 if ( event_code == LV_EVENT_CLICKED) {
       uiCallbackEmulatorExit( e );
+}
+}
+
+void ui_event_uiButtonForceExit( lv_event_t * e) {
+    lv_event_code_t event_code = lv_event_get_code(e);
+
+if ( event_code == LV_EVENT_CLICKED) {
+      uiCallbackEmulatorForceExit( e );
 }
 }
 
@@ -326,6 +334,20 @@ lv_obj_set_align( ui_Label6, LV_ALIGN_CENTER );
 lv_label_set_text(ui_Label6,"Exit");
 lv_obj_set_style_text_font(ui_Label6, &lv_font_montserrat_12, LV_PART_MAIN| LV_STATE_DEFAULT);
 
+ui_uiButtonForceExit = lv_button_create(ui_uiTabPageEmulator);
+lv_obj_set_width( ui_uiButtonForceExit, 100);
+lv_obj_set_height( ui_uiButtonForceExit, 32);
+lv_obj_set_align( ui_uiButtonForceExit, LV_ALIGN_CENTER );
+lv_obj_add_flag( ui_uiButtonForceExit, LV_OBJ_FLAG_SCROLL_ON_FOCUS );   /// Flags
+lv_obj_remove_flag( ui_uiButtonForceExit, LV_OBJ_FLAG_SCROLLABLE );    /// Flags
+
+ui_Label16 = lv_label_create(ui_uiButtonForceExit);
+lv_obj_set_width( ui_Label16, LV_SIZE_CONTENT);  /// 50
+lv_obj_set_height( ui_Label16, LV_SIZE_CONTENT);   /// 32
+lv_obj_set_align( ui_Label16, LV_ALIGN_CENTER );
+lv_label_set_text(ui_Label16,"Force exit");
+lv_obj_set_style_text_font(ui_Label16, &lv_font_montserrat_12, LV_PART_MAIN| LV_STATE_DEFAULT);
+
 ui_uiTabPageMouse = lv_tabview_add_tab(ui_TabView1, "Input");
 lv_obj_set_flex_flow(ui_uiTabPageMouse,LV_FLEX_FLOW_ROW_WRAP);
 lv_obj_set_flex_align(ui_uiTabPageMouse, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
@@ -483,6 +505,7 @@ lv_obj_add_event_cb(ui_uiDropdownEmuSpeed, ui_event_uiDropdownEmuSpeed, LV_EVENT
 lv_obj_add_event_cb(ui_uiSwitchSound, ui_event_uiSwitchSound, LV_EVENT_ALL, NULL);
 lv_obj_add_event_cb(ui_uiButtonReset, ui_event_uiButtonReset, LV_EVENT_ALL, NULL);
 lv_obj_add_event_cb(ui_uiButtonExit, ui_event_uiButtonExit, LV_EVENT_ALL, NULL);
+lv_obj_add_event_cb(ui_uiButtonForceExit, ui_event_uiButtonForceExit, LV_EVENT_ALL, NULL);
 lv_obj_add_event_cb(ui_uiDropdownMouseMode, ui_event_uiDropdownMouseMode, LV_EVENT_ALL, NULL);
 lv_obj_add_event_cb(ui_uiSliderAcceleration, ui_event_uiSliderAcceleration, LV_EVENT_ALL, NULL);
 lv_obj_add_event_cb(ui_uiDropdownMouseButton, ui_event_uiDropdownMouseButton, LV_EVENT_ALL, NULL);
@@ -524,6 +547,8 @@ ui_uiButtonReset= NULL;
 ui_Label11= NULL;
 ui_uiButtonExit= NULL;
 ui_Label6= NULL;
+ui_uiButtonForceExit= NULL;
+ui_Label16= NULL;
 ui_uiTabPageMouse= NULL;
 ui_Label7= NULL;
 ui_uiDropdownMouseMode= NULL;

@@ -14,6 +14,7 @@ void uiDisplayTabValueChangedCallback(lv_event_t * e);
 void uiEmulatorTabValueChangedCallback(lv_event_t * e);
 void uiCallbackEmulatorReset(lv_event_t * e);
 void uiCallbackEmulatorExit(lv_event_t * e);
+void uiCallbackEmulatorForceExit(lv_event_t * e);
 void uiMouseTabValueChangedCallback(lv_event_t * e);
 void uiKeyboardEnterCallback(lv_event_t * e);
 void uiKeyboardInsertCallback(lv_event_t * e);

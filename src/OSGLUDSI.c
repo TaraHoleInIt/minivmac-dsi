@@ -46,6 +46,7 @@
 #include "CNFUDPIC.h"
 
 #include "nds/arm9/cache.h"
+#include "nds/arm9/console.h"
 #include "nds/arm9/video.h"
 #include "nds/arm9/videoGL.h"
 #include "nds/dma.h"
@@ -57,10 +58,14 @@
 #include "ui.h"
 #include "ui_selections.h"
 
+#include "ui_events.h"
+
+
 LOCALVAR blnr HaveSoundOut = falseblnr;
 
 /* --- GBA Slot RAM utilities --- */
 
+#if UseEXTRAM
 #define SLOT2_SCRATCH_SIZE 16384
 
 #include <nds/arm9/peripherals/slot2.h>
@@ -252,6 +257,7 @@ LOCALFUNC int extramFclose( FILE* stream ) {
 
 	return res;
 }
+#endif
 
 /* --- some simple utilities --- */
 
@@ -2047,7 +2053,22 @@ LOCALPROC uiSetupDefaults( void ) {
 	lv_dropdown_set_selected( ui_uiDropdownMouseMode, inputMouseMode );
 	lv_slider_set_value( ui_uiSliderAcceleration, inputMouseAcceleration, LV_ANIM_OFF );
 	lv_dropdown_set_selected( ui_uiDropdownMouseButton, inputMouseButton );
-	lv_dropdown_set_selected( ui_uiDropdownEmuSpeed, UI_SEL_EMULATOR_SPEED_UNLIMITED );
+
+	switch ( WantInitSpeedValue ) {
+		case 1: {
+			lv_dropdown_set_selected( ui_uiDropdownEmuSpeed, UI_SEL_EMULATOR_SPEED_1X );
+			break;
+		}
+		case 2: {
+			lv_dropdown_set_selected( ui_uiDropdownEmuSpeed, UI_SEL_EMULATOR_SPEED_2X );
+			break;
+		}
+		case 0:
+		default: {
+			lv_dropdown_set_selected( ui_uiDropdownEmuSpeed, UI_SEL_EMULATOR_SPEED_UNLIMITED );
+			break;
+		}
+	}
 }
 
 /* --- LVGL Events --- */
@@ -2072,37 +2093,49 @@ void uiCallbackEmulatorReset( lv_event_t* e ) {
 }
 
 void uiCallbackEmulatorExit( lv_event_t* e ) {
+	RequestMacOff = trueblnr;
+}
+
+void uiCallbackEmulatorForceExit( lv_event_t* e ) {
 	ForceMacOff = trueblnr;
 }
 
-void uiEmulatorTabValueChangedCallback( lv_event_t* e ) {
-#ifdef MySoundEnabled
-
-	if ( wasInitOK ) {
-		if ( uiIsChecked( ui_uiSwitchSound ) )
-			HaveSoundOut = trueblnr;
-		else
-			HaveSoundOut = falseblnr;
+#if MySoundEnabled
+LOCALPROC MySound_Start( void );
+LOCALPROC MySound_Stop( void );
 #endif
 
-		speedSetting = lv_dropdown_get_selected( ui_uiDropdownEmuSpeed );
-
-		switch ( speedSetting ) {
-			case UI_SEL_EMULATOR_SPEED_1X:
-				SetSpeedValue( 0 );
-				break;
-			case UI_SEL_EMULATOR_SPEED_2X:
-				SetSpeedValue( 1 );
-				break;
-			case UI_SEL_EMULATOR_SPEED_UNLIMITED:
-				SetSpeedValue( -1 );
-				break;
-			default:
-				speedSetting = UI_SEL_EMULATOR_SPEED_1X;
-				SetSpeedValue( 0 );
-				break;
-		};
+void uiEmulatorTabValueChangedCallback( lv_event_t* e ) {
+#if MySoundEnabled
+	if ( wasInitOK ) {
+		if ( uiIsChecked( ui_uiSwitchSound ) ) {
+			HaveSoundOut = trueblnr;
+			MySound_Start( );
+		}
+		else {
+			MySound_Stop( );
+			HaveSoundOut = falseblnr;
+		}
 	}
+#endif
+
+	speedSetting = lv_dropdown_get_selected( ui_uiDropdownEmuSpeed );
+
+	switch ( speedSetting ) {
+		case UI_SEL_EMULATOR_SPEED_1X:
+			SetSpeedValue( 0 );
+			break;
+		case UI_SEL_EMULATOR_SPEED_2X:
+			SetSpeedValue( 1 );
+			break;
+		case UI_SEL_EMULATOR_SPEED_UNLIMITED:
+			SetSpeedValue( -1 );
+			break;
+		default:
+			speedSetting = UI_SEL_EMULATOR_SPEED_1X;
+			SetSpeedValue( 0 );
+			break;
+	};
 }
 
 void uiKeyboardEnterCallback( lv_event_t* e ) {
@@ -2194,7 +2227,8 @@ LOCALPROC uiFileExplorerValueChangedCallback( lv_event_t* e ) {
 	selFileName = lv_file_explorer_get_selected_file_name( uiFileExplorer );
 
 	snprintf( path, sizeof( path ) - 1, "%s%s", curPath, selFileName );
-	Sony_Insert1( path, trueblnr );
+
+	Sony_Insert1( path, falseblnr );
 }
 
 LOCALFUNC blnr InitInsertDiskUI( void ) {
@@ -4767,6 +4801,8 @@ label_retry:
 	if (CurSpeedStopped) {
 		DoneWithDrawingForTick();
 		WaitForTheNextEvent();
+		CheckInputState( );
+
 		goto label_retry;
 	}
 
@@ -4884,10 +4920,12 @@ LOCALFUNC blnr AllocMyMemory(void)
 	uimr n;
 	blnr IsOk = falseblnr;
 
+#if UseEXTRAM
 	if ( ! extramInit( ) ) {
 		MacMsg("Missing EXTRAM", "Could not initialize RAM in slot-2", trueblnr );
 		return falseblnr;
 	}
+#endif
 
 	ReserveAllocOffset = 0;
 	ReserveAllocBigBlock = nullpr;
@@ -4983,8 +5021,11 @@ LOCALFUNC blnr InitOSGLU(void)
 #endif
 	if (WaitForRom())
 	{
+		wasInitOK = trueblnr;
+
 		return trueblnr;
 	}
+
 	return falseblnr;
 }
 
@@ -5046,6 +5087,7 @@ int main(int argc, char **argv)
 		do {
 			swiWaitForVBlank( );
 			CheckForSystemEvents( );
+			CheckInputState( );
 		} while ( ! ( inputKeysDown & KEY_START ) );
 	}
 
