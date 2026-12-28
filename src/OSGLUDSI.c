@@ -3206,8 +3206,6 @@ label_retry:
 #endif
 }
 
-LOCALVAR void* SoundBuffer = NULL;
-
 LOCALPROC MySound_Start(void)
 {
 	if ((! cur_audio.wantplaying) && HaveSoundOut) {
