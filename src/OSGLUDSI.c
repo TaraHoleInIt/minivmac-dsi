@@ -2063,7 +2063,7 @@ LOCALPROC keyboardMacKeyFromString( const char* str ) {
 
 #define DefaultBindingA MKC_Unbound
 #define DefaultBindingB MKC_Unbound
-#define DefaultBindingX MKC_Mouse
+#define DefaultBindingX MKC_Unbound
 #define DefaultBindingY MKC_Unbound
 
 #define DefaultBindingL MKC_Mouse
