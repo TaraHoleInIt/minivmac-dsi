@@ -513,11 +513,11 @@ void ui_Screen1_screen_init(void)
     lv_obj_set_width(ui_Label7, lv_pct(50));
     lv_obj_set_height(ui_Label7, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_align(ui_Label7, LV_ALIGN_CENTER);
-    lv_label_set_text(ui_Label7, "Mouse mode");
+    lv_label_set_text(ui_Label7, "Touch mouse mode");
     lv_obj_set_style_text_font(ui_Label7, &lv_font_montserrat_10, (lv_style_selector_t)LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_uiDropdownMouseMode = lv_dropdown_create(ui_uiTabPageMouse);
-    lv_dropdown_set_options(ui_uiDropdownMouseMode, "Scaled\nTrackpad\nDPAD\nABXY");
+    lv_dropdown_set_options(ui_uiDropdownMouseMode, "Scaled\nTrackpad");
     lv_obj_set_width(ui_uiDropdownMouseMode, 96);
     lv_obj_set_height(ui_uiDropdownMouseMode, 16);
     lv_obj_set_x(ui_uiDropdownMouseMode, -5);
@@ -564,7 +564,7 @@ void ui_Screen1_screen_init(void)
 
     ui_uiDropdownDpadLeft = lv_dropdown_create(ui_uiTabPageMouse);
     lv_dropdown_set_options(ui_uiDropdownDpadLeft,
-                            "None\nMouse BT\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
+                            "None\nMouse BT\nMouse Up\nMouse Down\nMouse Left\nMouse Right\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
     lv_obj_set_width(ui_uiDropdownDpadLeft, 96);
     lv_obj_set_height(ui_uiDropdownDpadLeft, 16);
     lv_obj_set_x(ui_uiDropdownDpadLeft, -5);
@@ -596,7 +596,7 @@ void ui_Screen1_screen_init(void)
 
     ui_uiDropdownDpadRight = lv_dropdown_create(ui_uiTabPageMouse);
     lv_dropdown_set_options(ui_uiDropdownDpadRight,
-                            "None\nMouse BT\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
+                            "None\nMouse BT\nMouse Up\nMouse Down\nMouse Left\nMouse Right\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
     lv_obj_set_width(ui_uiDropdownDpadRight, 96);
     lv_obj_set_height(ui_uiDropdownDpadRight, 16);
     lv_obj_set_x(ui_uiDropdownDpadRight, 180);
@@ -628,7 +628,7 @@ void ui_Screen1_screen_init(void)
 
     ui_uiDropdownDpadUp = lv_dropdown_create(ui_uiTabPageMouse);
     lv_dropdown_set_options(ui_uiDropdownDpadUp,
-                            "None\nMouse BT\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
+                            "None\nMouse BT\nMouse Up\nMouse Down\nMouse Left\nMouse Right\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
     lv_obj_set_width(ui_uiDropdownDpadUp, 96);
     lv_obj_set_height(ui_uiDropdownDpadUp, 16);
     lv_obj_set_x(ui_uiDropdownDpadUp, 180);
@@ -660,7 +660,7 @@ void ui_Screen1_screen_init(void)
 
     ui_uiDropdownDpadDown = lv_dropdown_create(ui_uiTabPageMouse);
     lv_dropdown_set_options(ui_uiDropdownDpadDown,
-                            "None\nMouse BT\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
+                            "None\nMouse BT\nMouse Up\nMouse Down\nMouse Left\nMouse Right\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
     lv_obj_set_width(ui_uiDropdownDpadDown, 96);
     lv_obj_set_height(ui_uiDropdownDpadDown, 16);
     lv_obj_set_x(ui_uiDropdownDpadDown, 180);
@@ -692,7 +692,7 @@ void ui_Screen1_screen_init(void)
 
     ui_uiDropdownA = lv_dropdown_create(ui_uiTabPageMouse);
     lv_dropdown_set_options(ui_uiDropdownA,
-                            "None\nMouse BT\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
+                            "None\nMouse BT\nMouse Up\nMouse Down\nMouse Left\nMouse Right\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
     lv_obj_set_width(ui_uiDropdownA, 96);
     lv_obj_set_height(ui_uiDropdownA, 16);
     lv_obj_set_x(ui_uiDropdownA, 180);
@@ -723,7 +723,7 @@ void ui_Screen1_screen_init(void)
 
     ui_uiDropdownB = lv_dropdown_create(ui_uiTabPageMouse);
     lv_dropdown_set_options(ui_uiDropdownB,
-                            "None\nMouse BT\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
+                            "None\nMouse BT\nMouse Up\nMouse Down\nMouse Left\nMouse Right\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
     lv_obj_set_width(ui_uiDropdownB, 96);
     lv_obj_set_height(ui_uiDropdownB, 16);
     lv_obj_set_x(ui_uiDropdownB, 180);
@@ -754,7 +754,7 @@ void ui_Screen1_screen_init(void)
 
     ui_uiDropdownX = lv_dropdown_create(ui_uiTabPageMouse);
     lv_dropdown_set_options(ui_uiDropdownX,
-                            "None\nMouse BT\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
+                            "None\nMouse BT\nMouse Up\nMouse Down\nMouse Left\nMouse Right\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
     lv_obj_set_width(ui_uiDropdownX, 96);
     lv_obj_set_height(ui_uiDropdownX, 16);
     lv_obj_set_x(ui_uiDropdownX, 180);
@@ -785,7 +785,7 @@ void ui_Screen1_screen_init(void)
 
     ui_uiDropdownY = lv_dropdown_create(ui_uiTabPageMouse);
     lv_dropdown_set_options(ui_uiDropdownY,
-                            "None\nMouse BT\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
+                            "None\nMouse BT\nMouse Up\nMouse Down\nMouse Left\nMouse Right\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
     lv_obj_set_width(ui_uiDropdownY, 96);
     lv_obj_set_height(ui_uiDropdownY, 16);
     lv_obj_set_x(ui_uiDropdownY, 180);
@@ -816,7 +816,7 @@ void ui_Screen1_screen_init(void)
 
     ui_uiDropdownL = lv_dropdown_create(ui_uiTabPageMouse);
     lv_dropdown_set_options(ui_uiDropdownL,
-                            "None\nMouse BT\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
+                            "None\nMouse BT\nMouse Up\nMouse Down\nMouse Left\nMouse Right\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
     lv_obj_set_width(ui_uiDropdownL, 96);
     lv_obj_set_height(ui_uiDropdownL, 16);
     lv_obj_set_x(ui_uiDropdownL, 180);
@@ -847,7 +847,7 @@ void ui_Screen1_screen_init(void)
 
     ui_uiDropdownR = lv_dropdown_create(ui_uiTabPageMouse);
     lv_dropdown_set_options(ui_uiDropdownR,
-                            "None\nMouse BT\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
+                            "None\nMouse BT\nMouse Up\nMouse Down\nMouse Left\nMouse Right\nUp\nDown\nLeft\nRight\nEnter\nSpace\nTab\nCommand\nShift\nOption\nBackspace\nQ\nW\nE\nR\nT\nY\nU\nI\nO\nP\n[\n]\n\\\nA\nS\nD\nF\nG\nH\nJ\nK\nL\n;\n'\nZ\nX\nC\nV\nB\nN\nM\n,\n.\n/\n`\n1\n2\n3\n4\n5\n6\n7\n8\n9\n0\n-\n=");
     lv_obj_set_width(ui_uiDropdownR, 96);
     lv_obj_set_height(ui_uiDropdownR, 16);
     lv_obj_set_x(ui_uiDropdownR, 180);
