@@ -2312,7 +2312,7 @@ LOCALPROC uiSetupDefaults( void ) {
 			lv_dropdown_set_selected( ui_uiDropdownEmuSpeed, UI_SEL_EMULATOR_SPEED_2X );
 			break;
 		}
-		case 0:
+		case -1:
 		default: {
 			lv_dropdown_set_selected( ui_uiDropdownEmuSpeed, UI_SEL_EMULATOR_SPEED_UNLIMITED );
 			break;
