@@ -40,6 +40,7 @@
 */
 
 #include <assert.h>
+#include <stdbool.h>
 
 #include "OSGCOMUI.h"
 #include "OSGCOMUD.h"
@@ -53,6 +54,8 @@
 #include "nds/system.h"
 
 #ifdef WantOSGLUDSI
+
+#define ArraySize( a ) ( ( sizeof( ( a ) ) ) / sizeof( ( ( a ) )[ 0 ] ) )
 
 #include "lvgl.h"
 #include "ui.h"
@@ -1170,6 +1173,13 @@ uint32_t systemGetTicks( void ) {
 
 /* --- DS(i) input globals --- */
 
+#define MKC_Unbound 0xFE
+#define MKC_Mouse 0xFD
+#define MKC_MouseUp 0xFC
+#define MKC_MouseDown 0xFB
+#define MKC_MouseLeft 0xFA
+#define MKC_MouseRight 0xF9
+
 static touchPosition inputTouchPos = {
 	.px = 0,
 	.py = 0,
@@ -1184,10 +1194,18 @@ static int inputKeysHeld = 0;
 static int inputKeysUp = 0;
 
 LOCALVAR UIMouseMode inputMouseMode = UI_SEL_MOUSE_MODE_SCALED;
-LOCALVAR UIMouseButton inputMouseButton = UI_SEL_MOUSE_BUTTON_L;
-LOCALVAR UIArrowKeys inputArrowMapping = UI_SEL_ARROWK_DPAD;
 
-LOCALVAR int inputMouseButtonBit = 0;
+LOCALVAR int inputBindingUp = MKC_Unbound;
+LOCALVAR int inputBindingDown = MKC_Unbound;
+LOCALVAR int inputBindingLeft = MKC_Unbound;
+LOCALVAR int inputBindingRight = MKC_Unbound;
+LOCALVAR int inputBindingA = MKC_Unbound;
+LOCALVAR int inputBindingB = MKC_Unbound;
+LOCALVAR int inputBindingX = MKC_Unbound;
+LOCALVAR int inputBindingY = MKC_Unbound;
+LOCALVAR int inputBindingL = MKC_Unbound;
+LOCALVAR int inputBindingR = MKC_Unbound;
+
 LOCALVAR int inputMouseAcceleration = 2;
 
 /* --- DS(i) video definitions --- */
@@ -2038,21 +2056,252 @@ LOCALPROC keyboardMacKeyFromString( const char* str ) {
 	}
 }
 
+#define DefaultBindingUp MKC_Up
+#define DefaultBindingDown MKC_Down
+#define DefaultBindingLeft MKC_Left
+#define DefaultBindingRight MKC_Right
+
+#define DefaultBindingA MKC_Unbound
+#define DefaultBindingB MKC_Unbound
+#define DefaultBindingX MKC_Unbound
+#define DefaultBindingY MKC_Unbound
+
+#define DefaultBindingL MKC_Mouse
+#define DefaultBindingR MKC_Mouse
+
+LOCALVAR const int bindingMacKeyToDropdownIndex[ 256 ] = {
+	[ MKC_Unbound ] = 0,
+	[ MKC_Mouse ] = 1,
+	[ MKC_MouseUp ] = 2,
+	[ MKC_MouseDown ] = 3,
+	[ MKC_MouseLeft ] = 4,
+	[ MKC_MouseRight ] = 5,
+	[ MKC_Up ] = 6,
+	[ MKC_Down ] = 7,
+	[ MKC_Left ] = 8,
+	[ MKC_Right ] = 9,
+	[ MKC_Return ] = 10,
+	[ MKC_Space ] = 11,
+	[ MKC_Tab ] = 12,
+	[ MKC_Command ] = 13,
+	[ MKC_Shift ] = 14,
+	[ MKC_Option ] = 15,
+	[ MKC_BackSpace ] = 16,
+	[ MKC_Q ] = 17,
+	[ MKC_W ] = 18,
+	[ MKC_E ] = 19,
+	[ MKC_R ] = 20,
+	[ MKC_T ] = 21,
+	[ MKC_Y ] = 22,
+	[ MKC_U ] = 23,
+	[ MKC_I ] = 24,
+	[ MKC_O ] = 25,
+	[ MKC_P ] = 26,
+	[ MKC_LeftBracket ] = 27,
+	[ MKC_RightBracket ] = 28,
+	[ MKC_BackSlash ] = 29,
+	[ MKC_A ] = 30,
+	[ MKC_S ] = 31,
+	[ MKC_D ] = 32,
+	[ MKC_F ] = 33,
+	[ MKC_G ] = 34,
+	[ MKC_H ] = 35,
+	[ MKC_J ] = 36,
+	[ MKC_K ] = 37,
+	[ MKC_L ] = 38,
+	[ MKC_SemiColon ] = 39,
+	[ MKC_SingleQuote ] = 40,
+	[ MKC_Z ] = 41,
+	[ MKC_X ] = 42,
+	[ MKC_C ] = 43,
+	[ MKC_V ] = 44,
+	[ MKC_B ] = 45,
+	[ MKC_N ] = 46,
+	[ MKC_M ] = 47,
+	[ MKC_Comma ] = 48,
+	[ MKC_Period ] = 49,
+	[ MKC_Slash ] = 50,
+	[ MKC_Grave ] = 51,
+	[ MKC_1 ] = 52,
+	[ MKC_2 ] = 53,
+	[ MKC_3 ] = 54,
+	[ MKC_4 ] = 55,
+	[ MKC_5 ] = 56,
+	[ MKC_6 ] = 57,
+	[ MKC_7 ] = 58,
+	[ MKC_8 ] = 59,
+	[ MKC_9 ] = 60,
+	[ MKC_0 ] = 61,
+	[ MKC_Minus ] = 62,
+	[ MKC_Equal ] = 63
+};
+
+LOCALVAR const int bindingDropdownMacKeys[ ] = {
+	MKC_Unbound,
+	MKC_Mouse,
+	MKC_MouseUp,
+	MKC_MouseDown,
+	MKC_MouseLeft,
+	MKC_MouseRight,
+	MKC_Up,
+	MKC_Down,
+	MKC_Left,
+	MKC_Right,
+	MKC_Return,
+	MKC_Space,
+	MKC_Tab,
+	MKC_Command,
+	MKC_Shift,
+	MKC_Option,
+	MKC_BackSpace,
+	MKC_Q,
+	MKC_W,
+	MKC_E,
+	MKC_R,
+	MKC_T,
+	MKC_Y,
+	MKC_U,
+	MKC_I,
+	MKC_O,
+	MKC_P,
+	MKC_LeftBracket,
+	MKC_RightBracket,
+	MKC_BackSlash,
+	MKC_A,
+	MKC_S,
+	MKC_D,
+	MKC_F,
+	MKC_G,
+	MKC_H,
+	MKC_J,
+	MKC_K,
+	MKC_L,
+	MKC_SemiColon,
+	MKC_SingleQuote,
+	MKC_Z,
+	MKC_X,
+	MKC_C,
+	MKC_V,
+	MKC_B,
+	MKC_N,
+	MKC_M,
+	MKC_Comma,
+	MKC_Period,
+	MKC_Slash,
+	MKC_Grave,
+	MKC_1,
+	MKC_2,
+	MKC_3,
+	MKC_4,
+	MKC_5,
+	MKC_6,
+	MKC_7,
+	MKC_8,
+	MKC_9,
+	MKC_0,
+	MKC_Minus,
+	MKC_Equal
+};
+
+LOCALPROC bindingReleaseKey( int key ) {
+	switch ( key ) {
+		case MKC_Mouse: {
+			MyMouseButtonSet( falseblnr );
+			break;
+		}
+		case MKC_MouseUp:
+		case MKC_MouseDown:
+		case MKC_MouseLeft:
+		case MKC_MouseRight:
+		case MKC_Unbound: {
+			break;
+		}
+		default: {
+			Keyboard_UpdateKeyMap2( key, falseblnr );
+			break;
+		}
+	};
+}
+
+LOCALPROC bindingSetupBinds( void ) {
+	uint32_t up = 0;
+	uint32_t down = 0;
+	uint32_t left = 0;
+	uint32_t right = 0;
+	uint32_t a = 0;
+	uint32_t b = 0;
+	uint32_t x = 0;
+	uint32_t y = 0;
+	uint32_t l = 0;
+	uint32_t r = 0;
+
+	if ( wasInitOK ) {
+		// Release all bound keys first
+
+		bindingReleaseKey( inputBindingUp );
+		bindingReleaseKey( inputBindingDown );
+		bindingReleaseKey( inputBindingLeft );
+		bindingReleaseKey( inputBindingRight );
+
+		bindingReleaseKey( inputBindingA );
+		bindingReleaseKey( inputBindingB );
+		bindingReleaseKey( inputBindingX );
+		bindingReleaseKey( inputBindingY );
+
+		bindingReleaseKey( inputBindingL );
+		bindingReleaseKey( inputBindingR );
+	}
+
+	up = lv_dropdown_get_selected( ui_uiDropdownDpadUp );
+	down = lv_dropdown_get_selected( ui_uiDropdownDpadDown );
+	left = lv_dropdown_get_selected( ui_uiDropdownDpadLeft );
+	right = lv_dropdown_get_selected( ui_uiDropdownDpadRight );
+
+	a = lv_dropdown_get_selected( ui_uiDropdownA );
+	b = lv_dropdown_get_selected( ui_uiDropdownB );
+	x = lv_dropdown_get_selected( ui_uiDropdownX );
+	y = lv_dropdown_get_selected( ui_uiDropdownY );
+
+	l = lv_dropdown_get_selected( ui_uiDropdownL );
+	r = lv_dropdown_get_selected( ui_uiDropdownR );
+
+	up = bindingDropdownMacKeys[ up ];
+	down = bindingDropdownMacKeys[ down ];
+	left = bindingDropdownMacKeys[ left ];
+	right = bindingDropdownMacKeys[ right ];
+
+	a = bindingDropdownMacKeys[ a ];
+	b = bindingDropdownMacKeys[ b ];
+	x = bindingDropdownMacKeys[ x ];
+	y = bindingDropdownMacKeys[ y ];
+
+	l = bindingDropdownMacKeys[ l ];
+	r = bindingDropdownMacKeys[ r ];
+
+	inputBindingUp = up;
+	inputBindingDown = down;
+	inputBindingLeft = left;
+	inputBindingRight = right;
+
+	inputBindingA = a;
+	inputBindingB = b;
+	inputBindingX = x;
+	inputBindingY = y;
+
+	inputBindingL = l;
+	inputBindingR = r;
+}
+
 /* --- LVGL Helpers --- */
 
 LOCALFUNC blnr uiIsChecked( lv_obj_t* obj ) {
 	return lv_obj_has_state( obj, LV_STATE_CHECKED );
 }
 
-LOCALFUNC void uiGetDropdownselected( lv_obj_t* obj, char* buf, size_t bufLen ) {
-	lv_dropdown_get_selected_str( obj, buf, bufLen );
-}
-
 LOCALPROC uiSetupDefaults( void ) {
 	// Mouse tab
 	lv_dropdown_set_selected( ui_uiDropdownMouseMode, inputMouseMode );
 	lv_slider_set_value( ui_uiSliderAcceleration, inputMouseAcceleration, LV_ANIM_OFF );
-	lv_dropdown_set_selected( ui_uiDropdownMouseButton, inputMouseButton );
 
 	switch ( WantInitSpeedValue ) {
 		case 1: {
@@ -2063,12 +2312,27 @@ LOCALPROC uiSetupDefaults( void ) {
 			lv_dropdown_set_selected( ui_uiDropdownEmuSpeed, UI_SEL_EMULATOR_SPEED_2X );
 			break;
 		}
-		case 0:
+		case -1:
 		default: {
 			lv_dropdown_set_selected( ui_uiDropdownEmuSpeed, UI_SEL_EMULATOR_SPEED_UNLIMITED );
 			break;
 		}
 	}
+
+	lv_dropdown_set_selected( ui_uiDropdownDpadUp, bindingMacKeyToDropdownIndex[ DefaultBindingUp ] );
+	lv_dropdown_set_selected( ui_uiDropdownDpadDown, bindingMacKeyToDropdownIndex[ DefaultBindingDown ] );
+	lv_dropdown_set_selected( ui_uiDropdownDpadLeft, bindingMacKeyToDropdownIndex[ DefaultBindingLeft ] );
+	lv_dropdown_set_selected( ui_uiDropdownDpadRight, bindingMacKeyToDropdownIndex[ DefaultBindingRight ] );
+
+	lv_dropdown_set_selected( ui_uiDropdownA, bindingMacKeyToDropdownIndex[ DefaultBindingA ] );
+	lv_dropdown_set_selected( ui_uiDropdownB, bindingMacKeyToDropdownIndex[ DefaultBindingB ] );
+	lv_dropdown_set_selected( ui_uiDropdownX, bindingMacKeyToDropdownIndex[ DefaultBindingX ] );
+	lv_dropdown_set_selected( ui_uiDropdownY, bindingMacKeyToDropdownIndex[ DefaultBindingY ] );
+
+	lv_dropdown_set_selected( ui_uiDropdownL, bindingMacKeyToDropdownIndex[ DefaultBindingL ] );
+	lv_dropdown_set_selected( ui_uiDropdownR, bindingMacKeyToDropdownIndex[ DefaultBindingR ] );
+
+	bindingSetupBinds( );
 }
 
 /* --- LVGL Events --- */
@@ -2098,6 +2362,10 @@ void uiCallbackEmulatorExit( lv_event_t* e ) {
 
 void uiCallbackEmulatorForceExit( lv_event_t* e ) {
 	ForceMacOff = trueblnr;
+}
+
+void uiMouseTabBindingChanged( lv_event_t* e ) {
+	bindingSetupBinds( );
 }
 
 #if MySoundEnabled
@@ -2178,44 +2446,6 @@ void uiKeyboardESCCallback( lv_event_t* e ) {
 void uiMouseTabValueChangedCallback( lv_event_t* e ) {
 	inputMouseMode = lv_dropdown_get_selected( ui_uiDropdownMouseMode );
 	inputMouseAcceleration = lv_slider_get_value( ui_uiSliderAcceleration );
-
-	switch ( lv_dropdown_get_selected( ui_uiDropdownMouseButton ) ) {
-    	case UI_SEL_MOUSE_BUTTON_LEFT:
-			inputMouseButtonBit = KEY_LEFT;
-			break;
-    	case UI_SEL_MOUSE_BUTTON_RIGHT:
-			inputMouseButtonBit = KEY_RIGHT;
-			break;
-    	case UI_SEL_MOUSE_BUTTON_UP:
-			inputMouseButtonBit = KEY_UP;
-			break;
-    	case UI_SEL_MOUSE_BUTTON_DOWN:
-			inputMouseButtonBit = KEY_DOWN;
-			break;
-    	case UI_SEL_MOUSE_BUTTON_A:
-			inputMouseButtonBit = KEY_A;
-			break;
-    	case UI_SEL_MOUSE_BUTTON_B:
-			inputMouseButtonBit = KEY_B;
-			break;
-    	case UI_SEL_MOUSE_BUTTON_X:
-			inputMouseButtonBit = KEY_X;
-			break;
-    	case UI_SEL_MOUSE_BUTTON_Y:
-			inputMouseButtonBit = KEY_Y;
-			break;
-    	case UI_SEL_MOUSE_BUTTON_L:
-			inputMouseButtonBit = KEY_L;
-			break;
-    	case UI_SEL_MOUSE_BUTTON_R:
-			inputMouseButtonBit = KEY_R;
-			break;
-		default:
-			inputMouseButtonBit = 0;
-			break;
-	};
-	
-	inputArrowMapping = lv_dropdown_get_selected( ui_uiDropdownArrowKeyMapping );
 }
 
 LOCALPROC uiFileExplorerValueChangedCallback( lv_event_t* e ) {
@@ -2468,42 +2698,6 @@ LOCALPROC inputTouchUpdate( touchPosition* out ) {
 	}
 }
 
-LOCALPROC inputMouseMove_DPAD( void ) {
-	int dx = 0;
-	int dy = 0;
-
-	dx = ( inputKeysHeld & KEY_LEFT ) ? -1 : dx;
-	dx = ( inputKeysHeld & KEY_RIGHT ) ? 1 : dx;
-
-	dy = ( inputKeysHeld & KEY_UP ) ? -1 : dy;
-	dy = ( inputKeysHeld & KEY_DOWN ) ? 1 : dy;
-
-	if ( dx || dy ) {
-		MousePositionNotifyRelative( 
-			dx * inputMouseAcceleration,
-			dy * inputMouseAcceleration
-		);
-	}
-}
-
-LOCALPROC inputMouseMove_ABXY( void ) {
-	int dx = 0;
-	int dy = 0;
-
-	dx = ( inputKeysHeld & KEY_Y ) ? -1 : dx;
-	dx = ( inputKeysHeld & KEY_A ) ? 1 : dx;
-
-	dy = ( inputKeysHeld & KEY_X ) ? -1 : dy;
-	dy = ( inputKeysHeld & KEY_B ) ? 1 : dy;
-
-	if ( dx || dy ) {
-		MousePositionNotifyRelative( 
-			dx * inputMouseAcceleration,
-			dy * inputMouseAcceleration
-		);
-	}
-}
-
 LOCALPROC inputMouseMove_Scaled( void ) {
 	static const int fxMacScreenHeight = inttof32( vMacScreenHeight );
 	static const int fxDSScreenHeight = inttof32( SCREEN_HEIGHT );
@@ -2555,32 +2749,80 @@ LOCALPROC inputMouseMove_Trackpad( void ) {
 	}
 }
 
-LOCALPROC inputArrowMove_DPAD( void ) {
-	if ( inputKeysDown & KEY_LEFT )	Keyboard_UpdateKeyMap2( MKC_Left, trueblnr );
-	if ( inputKeysUp & KEY_LEFT ) Keyboard_UpdateKeyMap2( MKC_Left, falseblnr );
+LOCALPROC handleMouseBinding( int bindingKey, int dsKey ) {
+	int dx = 0;
+	int dy = 0;
 
-	if ( inputKeysDown & KEY_RIGHT ) Keyboard_UpdateKeyMap2( MKC_Right, trueblnr );
-	if ( inputKeysUp & KEY_RIGHT ) Keyboard_UpdateKeyMap2( MKC_Right, falseblnr );
+	if ( inputKeysHeld & dsKey ) {
+		switch ( bindingKey ) {
+			case MKC_MouseUp: {
+				dy = -1;
+				break;
+			}
+			case MKC_MouseDown: {
+				dy = 1;
+				break;
+			}
+			case MKC_MouseLeft: {
+				dx = -1;
+				break;
+			}
+			case MKC_MouseRight: {
+				dx = 1;
+				break;
+			}
+			default: break;
+		};
+	}
 
-	if ( inputKeysDown & KEY_UP ) Keyboard_UpdateKeyMap2( MKC_Up, trueblnr );
-	if ( inputKeysUp & KEY_UP ) Keyboard_UpdateKeyMap2( MKC_Up, falseblnr );
-
-	if ( inputKeysDown & KEY_DOWN )	Keyboard_UpdateKeyMap2( MKC_Down, trueblnr );
-	if ( inputKeysUp & KEY_DOWN ) Keyboard_UpdateKeyMap2( MKC_Down, falseblnr );
+	if ( dx != 0 || dy != 0 ) {
+		MousePositionNotifyRelative(
+			dx * inputMouseAcceleration,
+			dy * inputMouseAcceleration
+		);
+	}
 }
 
-LOCALPROC inputArrowMove_ABXY( void ) {
-	if ( inputKeysDown & KEY_Y ) Keyboard_UpdateKeyMap2( MKC_Left, trueblnr );
-	if ( inputKeysUp & KEY_Y ) Keyboard_UpdateKeyMap2( MKC_Left, falseblnr );
+LOCALPROC handleSpecificBinding( int bindingKey, int dsKey ) {
+	switch ( bindingKey ) {
+		case MKC_Unbound: {
+			break;
+		}
+		case MKC_MouseUp:
+		case MKC_MouseDown:
+		case MKC_MouseLeft:
+		case MKC_MouseRight: {
+			handleMouseBinding( bindingKey, dsKey );
+			break;
+		}
+		case MKC_Mouse: {
+			if ( inputKeysDown & dsKey ) MyMouseButtonSet( trueblnr );
+			if ( inputKeysUp & dsKey ) MyMouseButtonSet( falseblnr );
 
-	if ( inputKeysDown & KEY_A ) Keyboard_UpdateKeyMap2( MKC_Right, trueblnr );
-	if ( inputKeysUp & KEY_A ) Keyboard_UpdateKeyMap2( MKC_Right, falseblnr );
+			break;
+		}
+		default: {
+			if ( inputKeysDown & dsKey ) Keyboard_UpdateKeyMap2( bindingKey, trueblnr );
+			if ( inputKeysUp & dsKey ) Keyboard_UpdateKeyMap2( bindingKey, falseblnr );
 
-	if ( inputKeysDown & KEY_X ) Keyboard_UpdateKeyMap2( MKC_Up, trueblnr );
-	if ( inputKeysUp & KEY_X ) Keyboard_UpdateKeyMap2( MKC_Up, falseblnr );
+			break;
+		}
+	};
+}
 
-	if ( inputKeysDown & KEY_B ) Keyboard_UpdateKeyMap2( MKC_Down, trueblnr );
-	if ( inputKeysUp & KEY_B ) Keyboard_UpdateKeyMap2( MKC_Down, falseblnr );
+LOCALPROC inputHandleBindings( void ) {
+	handleSpecificBinding( inputBindingUp, KEY_UP );
+	handleSpecificBinding( inputBindingDown, KEY_DOWN );
+	handleSpecificBinding( inputBindingLeft, KEY_LEFT );
+	handleSpecificBinding( inputBindingRight, KEY_RIGHT );
+
+	handleSpecificBinding( inputBindingA, KEY_A );
+	handleSpecificBinding( inputBindingB, KEY_B );
+	handleSpecificBinding( inputBindingX, KEY_X );
+	handleSpecificBinding( inputBindingY, KEY_Y );
+
+	handleSpecificBinding( inputBindingL, KEY_L );
+	handleSpecificBinding( inputBindingR, KEY_R );
 }
 
 LOCALPROC CheckInputState( void ) {
@@ -2600,12 +2842,6 @@ LOCALPROC CheckInputState( void ) {
 			inputTouchUpdate( &inputTouchPos );
 
 		switch ( inputMouseMode ) {
-			case UI_SEL_MOUSE_MODE_DPAD:
-				inputMouseMove_DPAD( );
-				break;
-			case UI_SEL_MOUSE_MODE_ABXY:
-				inputMouseMove_ABXY( );
-				break;
 			case UI_SEL_MOUSE_MODE_SCALED:
 				inputMouseMove_Scaled( );
 				break;
@@ -2616,15 +2852,7 @@ LOCALPROC CheckInputState( void ) {
 				break;
 		};
 
-		switch ( inputArrowMapping ) {
-			case UI_SEL_ARROWK_DPAD:
-				inputArrowMove_DPAD( );
-				break;
-			case UI_SEL_ARROWK_ABXY:
-				inputArrowMove_ABXY( );
-				break;
-			default: break;
-		};
+		inputHandleBindings( );
 	}
 
 	if ( ( CurMouseH != lastMouseX ) || ( CurMouseV != lastMouseY ) ) {
@@ -2640,12 +2868,6 @@ LOCALPROC CheckInputState( void ) {
 		videoScrollWord = ( scrollX & 0xFFFF ) | ( ( scrollY & 0xFFFF ) << 16 );
 		renderNeedsRefresh = 1;
 	}
-
-	if ( inputKeysDown & inputMouseButtonBit )
-		MyMouseButtonSet( trueblnr );
-
-	if ( inputKeysUp & inputMouseButtonBit )
-		MyMouseButtonSet( falseblnr );	
 
 	if ( inputKeysUp & KEY_START ) {
 		if ( videoMacMsgBGOn ) {
